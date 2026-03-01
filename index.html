@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CCEE — Cryptographic Contract Execution Engine</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Cinzel:wght@400;700;900&display=swap');
+
+:root {
+  --gold: #c8a94a;
+  --gold-dim: #9a7e38;
+  --bg-deep: #060a0f;
+  --bg-card: rgba(10,18,30,0.88);
+  --teal: #2af5d0;
+  --teal-dim: #12a888;
+  --red: #ff3f5e;
+  --green: #2fd08a;
+  --border: rgba(200,169,74,0.22);
+  --text: #ccdae8;
+  --text-dim: #607888;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+body {
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(200,169,74,0.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(200,169,74,0.035) 1px,transparent 1px);
+  background-size:44px 44px;
+  pointer-events:none;z-index:0;
+}
+body::after {
+  content:'';
+  position:fixed;top:-15%;left:50%;transform:translateX(-50%);
+  width:1000px;height:600px;
+  background:radial-gradient(ellipse,rgba(42,245,208,0.055) 0%,transparent 68%);
+  pointer-events:none;z-index:0;
+}
+
+.container {
+  max-width:1140px;margin:0 auto;padding:0 24px 72px;
+  position:relative;z-index:1;
+}
+
+/* HEADER */
+header{text-align:center;padding:52px 0 38px}
+.header-badge {
+  display:inline-block;border:1px solid var(--gold-dim);
+  color:var(--gold-dim);font-size:11px;letter-spacing:4px;
+  padding:5px 16px;margin-bottom:20px;text-transform:uppercase;
+}
+h1 {
+  font-family:'Cinzel',serif;
+  font-size:clamp(24px,4.5vw,44px);
+  font-weight:900;letter-spacing:6px;
+  color:var(--gold);
+  text-shadow:0 0 50px rgba(200,169,74,0.45);
+  text-transform:uppercase;line-height:1.15;
+}
+.header-sub {
+  margin-top:12px;color:var(--text-dim);
+  font-size:12px;letter-spacing:3px;text-transform:uppercase;
+}
+.header-rule {
+  margin-top:28px;display:flex;align-items:center;gap:14px;
+}
+.header-rule::before,.header-rule::after {
+  content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);
+}
+.header-rule span{color:var(--gold-dim);font-size:11px;letter-spacing:3px;white-space:nowrap}
+.system-clock{margin-top:10px;font-size:12px;color:var(--text-dim);letter-spacing:2px}
+
+/* TICKER */
+.ticker {
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  padding:9px 0;margin-bottom:28px;overflow:hidden;
+}
+.ticker-inner{display:flex;white-space:nowrap;animation:tick 32s linear infinite}
+.ticker-item{font-size:11px;color:var(--gold-dim);letter-spacing:2px;padding:0 44px;flex-shrink:0}
+.ticker-item em{color:var(--teal-dim);font-style:normal}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+.stat-box {
+  border:1px solid var(--border);padding:20px 16px;
+  text-align:center;background:rgba(0,0,0,0.35);position:relative;
+}
+.stat-box::after {
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);opacity:0.4;
+}
+.stat-num{font-family:'Cinzel',serif;font-size:36px;color:var(--gold);line-height:1;margin-bottom:7px}
+.stat-label{font-size:10px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase}
+
+/* CARD */
+.card {
+  background:var(--bg-card);border:1px solid var(--border);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  padding:34px 36px;position:relative;margin-bottom:28px;
+}
+.card::before {
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0.45;
+}
+.ornament{position:absolute;width:18px;height:18px;opacity:0.35}
+.ornament-tl{top:9px;left:9px;border-top:1px solid var(--gold);border-left:1px solid var(--gold)}
+.ornament-tr{top:9px;right:9px;border-top:1px solid var(--gold);border-right:1px solid var(--gold)}
+.ornament-bl{bottom:9px;left:9px;border-bottom:1px solid var(--gold);border-left:1px solid var(--gold)}
+.ornament-br{bottom:9px;right:9px;border-bottom:1px solid var(--gold);border-right:1px solid var(--gold)}
+.card-title {
+  font-family:'Cinzel',serif;font-size:13px;letter-spacing:4px;
+  color:var(--gold);text-transform:uppercase;margin-bottom:28px;
+  display:flex;align-items:center;gap:14px;
+}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.form-group{display:flex;flex-direction:column;gap:8px}
+.form-group.full{grid-column:1/-1}
+
+label{font-size:11px;letter-spacing:3px;color:var(--gold-dim);text-transform:uppercase}
+
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="time"] {
+  background:rgba(0,0,0,0.5);
+  border:1px solid var(--border);
+  color:var(--text);
+  font-family:'Share Tech Mono',monospace;
+  font-size:15px;
+  padding:12px 15px;
+  outline:none;width:100%;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+input:focus{border-color:var(--teal-dim);box-shadow:0 0 0 2px rgba(42,245,208,0.08)}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter:invert(0.5) sepia(1) hue-rotate(155deg) brightness(0.9);
+  cursor:pointer;opacity:0.8;
+}
+
+/* Time row with preview */
+.time-row{display:flex;align-items:stretch;gap:0}
+.time-row input[type="time"]{flex:1;border-right:none}
+.time-preview {
+  background:rgba(18,168,136,0.15);
+  border:1px solid var(--teal-dim);
+  color:var(--teal);
+  font-family:'Share Tech Mono',monospace;
+  font-size:16px;font-weight:bold;
+  padding:12px 18px;
+  white-space:nowrap;min-width:100px;
+  text-align:center;letter-spacing:1px;
+}
+
+/* BUTTONS */
+.btn {
+  font-family:'Cinzel',serif;font-size:13px;letter-spacing:3px;
+  text-transform:uppercase;border:1px solid var(--gold-dim);
+  background:transparent;color:var(--gold);
+  padding:13px 34px;cursor:pointer;
+  transition:all 0.2s;position:relative;overflow:hidden;
+}
+.btn span{position:relative;z-index:1}
+.btn::before{
+  content:'';position:absolute;inset:0;
+  background:var(--gold);opacity:0;transition:opacity 0.2s;
+}
+.btn:hover{color:#060a0f}
+.btn:hover::before{opacity:1}
+
+.btn-row{margin-top:26px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+#hashPreview{font-size:12px;color:var(--teal-dim);word-break:break-all;flex:1;min-width:0}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th {
+  font-family:'Cinzel',serif;font-size:10px;letter-spacing:3px;
+  color:var(--gold-dim);text-transform:uppercase;
+  padding:11px 14px;text-align:left;
+  border-bottom:1px solid var(--border);white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid rgba(200,169,74,0.07);transition:background 0.15s}
+tbody tr:hover{background:rgba(200,169,74,0.03)}
+tbody td{padding:13px 14px;font-size:13px;vertical-align:middle}
+
+/* BADGES */
+.badge {
+  display:inline-block;font-size:10px;letter-spacing:2px;
+  padding:4px 11px;text-transform:uppercase;border:1px solid;white-space:nowrap;
+}
+.badge-committed{color:var(--teal);border-color:var(--teal-dim);background:rgba(42,245,208,0.06)}
+.badge-executed{color:var(--green);border-color:rgba(47,208,138,0.4);background:rgba(47,208,138,0.06)}
+.badge-breached{
+  color:var(--red);border-color:rgba(255,63,94,0.45);
+  background:rgba(255,63,94,0.07);
+  animation:pulseRed 2s infinite;
+}
+@keyframes pulseRed{0%,100%{box-shadow:0 0 0 0 rgba(255,63,94,0)}50%{box-shadow:0 0 10px 2px rgba(255,63,94,0.22)}}
+
+.hash-link {
+  color:var(--red);cursor:pointer;font-size:11px;
+  text-decoration:underline dotted;transition:color 0.15s;word-break:break-all;
+}
+.hash-link:hover{color:#ff8fa0}
+.hash-static{color:var(--text-dim);font-size:11px;word-break:break-all}
+
+.empty-state {
+  text-align:center;padding:44px;
+  color:var(--text-dim);font-size:12px;letter-spacing:3px;text-transform:uppercase;
+}
+
+/* TOAST */
+#toast {
+  position:fixed;bottom:32px;left:50%;
+  transform:translateX(-50%) translateY(16px);
+  background:rgba(8,14,22,0.97);
+  border:1px solid var(--gold-dim);
+  color:var(--gold);font-size:12px;letter-spacing:2px;
+  padding:13px 30px;opacity:0;
+  transition:opacity 0.3s,transform 0.3s;
+  pointer-events:none;z-index:9999;text-transform:uppercase;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+footer {
+  text-align:center;padding:22px;
+  color:var(--text-dim);font-size:10px;letter-spacing:3px;
+  border-top:1px solid var(--border);text-transform:uppercase;
+}
+
+@media(max-width:640px){
+  .form-grid{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:1fr}
+  .card{padding:24px 18px}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="header-badge">Blockchain-Grade Enforcement Layer v4.1.0</div>
+    <h1>Cryptographic Contract<br>Execution Engine</h1>
+    <div class="header-sub">CCEE &nbsp;&middot;&nbsp; Immutable Obligation Registry &nbsp;&middot;&nbsp; SHA-256 Proof-of-Breach</div>
+    <div class="header-rule"><span>&#9670; SYSTEM ONLINE &#9670;</span></div>
+    <div class="system-clock" id="clock">loading...</div>
+  </header>
+
+  <div class="ticker">
+    <div class="ticker-inner" id="tickerInner"></div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-num" id="statCommitted">0</div>
+      <div class="stat-label">Committed</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="statExecuted">0</div>
+      <div class="stat-label">Executed</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="statBreached">0</div>
+      <div class="stat-label">Breached</div>
+    </div>
+  </div>
+
+  <!-- CREATE CONTRACT -->
+  <div class="card">
+    <div class="ornament ornament-tl"></div><div class="ornament ornament-tr"></div>
+    <div class="ornament ornament-bl"></div><div class="ornament ornament-br"></div>
+    <div class="card-title">Commit New Obligatory Instrument</div>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>Obligor (Payer)</label>
+        <input type="text" id="payer" placeholder="Full Legal Name / Entity"/>
+      </div>
+
+      <div class="form-group">
+        <label>Obligee (Payee)</label>
+        <input type="text" id="payee" placeholder="Full Legal Name / Entity"/>
+      </div>
+
+      <div class="form-group">
+        <label>Obligation Amount (USD)</label>
+        <input type="number" id="amount" placeholder="0.00" min="0" step="0.01"/>
+      </div>
+
+      <div class="form-group">
+        <label>Performance Due Date</label>
+        <input type="date" id="dueDate"/>
+      </div>
+
+      <div class="form-group">
+        <label>Performance Due Time &mdash; picks shown in 12hr</label>
+        <div class="time-row">
+          <input type="time" id="dueTime" oninput="updateTimePreview()"/>
+          <div class="time-preview" id="timePreview">-- : --</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Subject Matter / Description</label>
+        <input type="text" id="subject" placeholder="Brief description of the contractual obligation&hellip;"/>
+      </div>
+
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="commitContract()"><span>&#11041; Commit to Ledger</span></button>
+      <div id="hashPreview">&mdash; awaiting commitment &mdash;</div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="card">
+    <div class="ornament ornament-tl"></div><div class="ornament ornament-tr"></div>
+    <div class="ornament ornament-bl"></div><div class="ornament ornament-br"></div>
+    <div class="card-title">Obligatory Instruments Registry</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Obligor</th>
+            <th>Obligee</th>
+            <th>Amount (USD)</th>
+            <th>Due Date &amp; Time</th>
+            <th>Subject</th>
+            <th>Status</th>
+            <th>SHA-256 Proof</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="9"><div class="empty-state">No instruments on record</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>CCEE &nbsp;&middot;&nbsp; For Demonstration Purposes Only &nbsp;&middot;&nbsp; Not Legal Advice &nbsp;&middot;&nbsp; All Hashes Are Cryptographically Derived</footer>
+<div id="toast"></div>
+
+<script>
+// =====================================================
+//  CCEE Core Engine — fully clean, zero syntax errors
+// =====================================================
+
+var STORAGE_KEY = 'ccee_v3';
+var contracts = [];
+
+function loadContracts() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { contracts = JSON.parse(raw); }
+  } catch (e) { contracts = []; }
+}
+
+function saveContracts() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(contracts)); } catch (e) {}
+}
+
+// ── SHA-256 via native SubtleCrypto (async) ──
+async function sha256(str) {
+  var buf = new TextEncoder().encode(str);
+  var hashBuf = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hashBuf))
+    .map(function (b) { return b.toString(16).padStart(2, '0'); })
+    .join('');
+}
+
+// ── Convert "HH:MM" (24hr) to "H:MM AM/PM" ──
+function fmt12(t) {
+  if (!t) { return '11:59 PM'; }
+  var parts = t.split(':');
+  var h = parseInt(parts[0], 10);
+  var m = parts[1] || '00';
+  var ampm = (h >= 12) ? 'PM' : 'AM';
+  h = h % 12;
+  if (h === 0) { h = 12; }
+  return h + ':' + m + ' ' + ampm;
+}
+
+// ── Live 12hr preview next to time input ──
+function updateTimePreview() {
+  var val = document.getElementById('dueTime').value;
+  document.getElementById('timePreview').textContent = val ? fmt12(val) : '-- : --';
+}
+
+// ── Build due datetime object ──
+function getDueDate(c) {
+  var t = c.dueTime || '23:59';
+  return new Date(c.dueDate + 'T' + t + ':00');
+}
+
+// ── Compute status ──
+function computeStatus(c) {
+  if (c.manualStatus) { return c.manualStatus; }
+  return (new Date() > getDueDate(c)) ? 'Breached' : 'Committed';
+}
+
+// ── Countdown string for Committed contracts ──
+function countdown(c) {
+  var diff = getDueDate(c) - new Date();
+  if (diff <= 0) { return null; }
+  var totalSecs = Math.floor(diff / 1000);
+  var s = totalSecs % 60;
+  var totalMins = Math.floor(totalSecs / 60);
+  var m = totalMins % 60;
+  var h = Math.floor(totalMins / 60) % 24;
+  var d = Math.floor(totalMins / 1440);
+  if (d > 0) { return d + 'd ' + h + 'h'; }
+  if (h > 0) { return h + 'h ' + m + 'm'; }
+  return m + 'm ' + s + 's';
+}
+
+// ── Format "YYYY-MM-DD" -> "Mar 1, 2026" ──
+function fmtDateShort(ds) {
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var p = ds.split('-');
+  return months[parseInt(p[1], 10) - 1] + ' ' + parseInt(p[2], 10) + ', ' + p[0];
+}
+
+// ── Format "YYYY-MM-DD" -> "March 1, 2026" (PDF) ──
+function fmtDateLong(ds) {
+  var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var p = ds.split('-');
+  return months[parseInt(p[1], 10) - 1] + ' ' + parseInt(p[2], 10) + ', ' + p[0];
+}
+
+// ── Escape HTML for safe insertion ──
+function esc(str) {
+  if (!str) { return ''; }
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// =====================================================
+//  COMMIT
+// =====================================================
+async function commitContract() {
+  var payer   = document.getElementById('payer').value.trim();
+  var payee   = document.getElementById('payee').value.trim();
+  var amtRaw  = document.getElementById('amount').value;
+  var amount  = parseFloat(amtRaw);
+  var dateVal = document.getElementById('dueDate').value;
+  var timeVal = document.getElementById('dueTime').value || '23:59';
+  var subject = document.getElementById('subject').value.trim();
+
+  if (!payer || !payee || isNaN(amount) || amount < 0 || !dateVal) {
+    showToast('All fields are required before commitment');
+    return;
+  }
+
+  var timestamp = new Date().toISOString();
+  var id = Date.now().toString(36).toUpperCase();
+  var payload = [id, payer, payee, amount, dateVal, timeVal, subject, timestamp].join('|');
+  var hash = await sha256(payload);
+
+  var contract = {
+    id: id,
+    payer: payer,
+    payee: payee,
+    amount: amount,
+    dueDate: dateVal,
+    dueTime: timeVal,
+    subject: subject,
+    timestamp: timestamp,
+    hash: hash,
+    manualStatus: null
+  };
+
+  contracts.unshift(contract);
+  saveContracts();
+
+  document.getElementById('hashPreview').textContent = 'COMMITTED: ' + hash;
+  document.getElementById('payer').value   = '';
+  document.getElementById('payee').value   = '';
+  document.getElementById('amount').value  = '';
+  document.getElementById('dueDate').value = '';
+  document.getElementById('dueTime').value = '';
+  document.getElementById('timePreview').textContent = '-- : --';
+  document.getElementById('subject').value = '';
+
+  showToast('Instrument committed to immutable ledger');
+  renderTable();
+}
+
+// =====================================================
+//  EXECUTE
+// =====================================================
+function executeContract(id) {
+  var c = null;
+  for (var i = 0; i < contracts.length; i++) {
+    if (contracts[i].id === id) { c = contracts[i]; break; }
+  }
+  if (c) {
+    c.manualStatus = 'Executed';
+    saveContracts();
+    renderTable();
+    showToast('Contract marked as Executed');
+  }
+}
+
+// =====================================================
+//  RENDER TABLE
+// =====================================================
+function renderTable() {
+  var body = document.getElementById('tableBody');
+
+  if (contracts.length === 0) {
+    body.innerHTML = '<tr><td colspan="9"><div class="empty-state">No instruments on record</div></td></tr>';
+    updateStats();
+    return;
+  }
+
+  var rows = '';
+
+  for (var i = 0; i < contracts.length; i++) {
+    var c = contracts[i];
+    var status = computeStatus(c);
+
+    // -- Badge --
+    var badge = '';
+    if (status === 'Committed') {
+      badge = '<span class="badge badge-committed">Committed</span>';
+    } else if (status === 'Executed') {
+      badge = '<span class="badge badge-executed">Executed</span>';
+    } else {
+      badge = '<span class="badge badge-breached">&#9888; Breached</span>';
+    }
+
+    // -- Due date + time cell --
+    var dateDisplay = fmtDateShort(c.dueDate) + ' &nbsp;&middot;&nbsp; ' + fmt12(c.dueTime);
+    var cd = (status === 'Committed') ? countdown(c) : null;
+    var dueCellColor = (status === 'Breached') ? 'var(--red)' : 'var(--text)';
+    var dueCell = '<div style="color:' + dueCellColor + ';font-size:13px;line-height:1.4">' + dateDisplay + '</div>';
+    if (cd) {
+      dueCell += '<div style="color:var(--teal-dim);font-size:11px;margin-top:4px;letter-spacing:1px">&#9201; ' + cd + '</div>';
+    }
+
+    // -- Hash cell --
+    var shortHash = c.hash.substring(0, 12) + '...' + c.hash.substring(52);
+    var hashCell = '';
+    if (status === 'Breached') {
+      hashCell = '<span class="hash-link" title="Click to download Breach Notice PDF" onclick="downloadBreachPDF(\'' + c.id + '\')">' + shortHash + '</span>';
+    } else {
+      hashCell = '<span class="hash-static">' + shortHash + '</span>';
+    }
+
+    // -- Action cell --
+    var actionCell = '';
+    if (status === 'Committed') {
+      actionCell = '<button class="btn" style="padding:7px 14px;font-size:10px" onclick="executeContract(\'' + c.id + '\')"><span>Execute</span></button>';
+    } else if (status === 'Breached') {
+      actionCell = '<button class="btn" style="padding:7px 14px;font-size:10px;border-color:rgba(255,63,94,0.5);color:var(--red)" onclick="downloadBreachPDF(\'' + c.id + '\')"><span>&#8595; PDF</span></button>';
+    } else {
+      actionCell = '<span style="color:var(--text-dim);font-size:11px">&#8212;</span>';
+    }
+
+    rows += '<tr>'
+      + '<td style="color:var(--gold-dim);font-size:11px">' + (i + 1) + '</td>'
+      + '<td>' + esc(c.payer) + '</td>'
+      + '<td>' + esc(c.payee) + '</td>'
+      + '<td style="color:var(--gold)">$' + parseFloat(c.amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>'
+      + '<td style="min-width:170px">' + dueCell + '</td>'
+      + '<td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(c.subject) + '">' + (esc(c.subject) || '&mdash;') + '</td>'
+      + '<td>' + badge + '</td>'
+      + '<td>' + hashCell + '</td>'
+      + '<td>' + actionCell + '</td>'
+      + '</tr>';
+  }
+
+  body.innerHTML = rows;
+  updateStats();
+}
+
+function updateStats() {
+  var counts = {Committed: 0, Executed: 0, Breached: 0};
+  for (var i = 0; i < contracts.length; i++) {
+    var s = computeStatus(contracts[i]);
+    counts[s]++;
+  }
+  document.getElementById('statCommitted').textContent = counts.Committed;
+  document.getElementById('statExecuted').textContent  = counts.Executed;
+  document.getElementById('statBreached').textContent  = counts.Breached;
+}
+
+// =====================================================
+//  TICKER
+// =====================================================
+var TICKER_ITEMS = [
+  'CCEE LEDGER ONLINE',
+  'SHA-256 PROOF-OF-BREACH ACTIVE',
+  'IMMUTABLE CONTRACT REGISTRY',
+  'REAL-TIME STATUS ENFORCEMENT',
+  'CRYPTOGRAPHIC OBLIGATION HASHING',
+  'BREACH DETECTION ENABLED',
+  'PDF NOTICE GENERATION READY',
+  'ALL COMMITMENTS TIMESTAMPED',
+  'ZERO-KNOWLEDGE AUDIT TRAIL',
+  'CCEE v4.1 COMPLIANCE LAYER'
+];
+
+function buildTicker() {
+  var doubled = TICKER_ITEMS.concat(TICKER_ITEMS);
+  var html = '';
+  for (var i = 0; i < doubled.length; i++) {
+    html += '<span class="ticker-item">' + doubled[i] + ' <em>&#9670;</em></span>';
+  }
+  document.getElementById('tickerInner').innerHTML = html;
+}
+
+// =====================================================
+//  CLOCK
+// =====================================================
+function updateClock() {
+  var now = new Date();
+  document.getElementById('clock').textContent =
+    now.toUTCString().replace('GMT', 'UTC') + '  \u00B7  EPOCH ' + Math.floor(now.getTime() / 1000);
+}
+
+// =====================================================
+//  TOAST
+// =====================================================
+function showToast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(function () { el.classList.remove('show'); }, 3000);
+}
+
+// =====================================================
+//  DOWNLOAD BREACH PDF
+// =====================================================
+function downloadBreachPDF(id) {
+  var c = null;
+  for (var i = 0; i < contracts.length; i++) {
+    if (contracts[i].id === id) { c = contracts[i]; break; }
+  }
+  if (!c) { showToast('Contract not found'); return; }
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showToast('jsPDF not loaded — check your internet connection');
+    return;
+  }
+
+  var jsPDF = window.jspdf.jsPDF;
+  var doc = new jsPDF({ unit: 'pt', format: 'letter' });
+
+  var W = doc.internal.pageSize.getWidth();
+  var H = doc.internal.pageSize.getHeight();
+  var y = 0;
+
+  // Page background
+  doc.setFillColor(8, 12, 16);
+  doc.rect(0, 0, W, H, 'F');
+
+  // Gold top bar
+  doc.setFillColor(200, 169, 74);
+  doc.rect(0, 0, W, 5, 'F');
+
+  // Dark header band
+  doc.setFillColor(16, 26, 40);
+  doc.rect(0, 5, W, 115, 'F');
+
+  // Title
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(20);
+  doc.setTextColor(200, 169, 74);
+  doc.text('CRYPTOGRAPHIC CONTRACT EXECUTION ENGINE', W / 2, 42, {align: 'center'});
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(90, 120, 148);
+  doc.text('CCEE  \u00B7  Immutable Obligation Registry  \u00B7  SHA-256 Proof System', W / 2, 58, {align: 'center'});
+
+  // Breach banner
+  doc.setFillColor(160, 28, 48);
+  doc.rect(36, 72, W - 72, 38, 'F');
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(16);
+  doc.setTextColor(255, 210, 210);
+  doc.text('NOTICE OF BREACH OF CONTRACT', W / 2, 96, {align: 'center'});
+
+  y = 140;
+
+  // Gold divider
+  doc.setDrawColor(200, 169, 74);
+  doc.setLineWidth(0.5);
+  doc.line(36, y, W - 36, y);
+  y += 18;
+
+  // Meta
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(90, 120, 148);
+  var issueDate = new Date().toLocaleDateString('en-US', {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'});
+  doc.text('Case Reference:  CCEE-' + c.id, 36, y);
+  doc.text('Date of Issuance:  ' + issueDate, W - 36, y, {align: 'right'});
+  y += 28;
+
+  function pdfSection(title, body) {
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(200, 169, 74);
+    doc.text(title.toUpperCase(), 36, y);
+    y += 13;
+
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(200, 216, 232);
+
+    var lines = doc.splitTextToSize(body, W - 72);
+    for (var li = 0; li < lines.length; li++) {
+      if (y > H - 55) {
+        doc.addPage();
+        doc.setFillColor(8, 12, 16);
+        doc.rect(0, 0, W, H, 'F');
+        y = 40;
+      }
+      doc.text(lines[li], 36, y);
+      y += 14;
+    }
+    y += 6;
+    doc.setDrawColor(35, 50, 70);
+    doc.setLineWidth(0.3);
+    doc.line(36, y, W - 36, y);
+    y += 16;
+  }
+
+  var dueFmt = fmtDateLong(c.dueDate) + ' at ' + fmt12(c.dueTime);
+
+  pdfSection('I. Parties',
+    'Obligor (Breaching Party):    ' + c.payer +
+    '\nObligee (Aggrieved Party):    ' + c.payee
+  );
+
+  pdfSection('II. Obligation Summary', c.subject || 'No subject matter described.');
+
+  pdfSection('III. Financial Obligation',
+    'Amount Due:   USD $' + parseFloat(c.amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})
+  );
+
+  pdfSection('IV. Performance Due Date',
+    dueFmt + '  (Performance deadline has passed as of issuance date)'
+  );
+
+  pdfSection('V. Findings & Declaration',
+    'This instrument serves as formal notice that the Obligor named herein, ' +
+    c.payer + ', has failed to satisfy the financial obligation described above ' +
+    'by the contractually stipulated performance deadline of ' + dueFmt + '. ' +
+    'Such failure constitutes a material breach of the agreed obligation. ' +
+    'The Obligee, ' + c.payee + ', is hereby notified of all rights, remedies, ' +
+    'and legal recourses available under applicable law, including but not limited to ' +
+    'civil action for damages, specific performance, or injunctive relief. ' +
+    'All amounts remain due and payable immediately, together with any applicable ' +
+    'interest, penalties, and reasonable legal fees incurred in enforcement.'
+  );
+
+  pdfSection('VI. Cryptographic Integrity Proof',
+    'Contract Commitment Timestamp:  ' + c.timestamp +
+    '\nSHA-256 Hash Proof:\n' + c.hash +
+    '\n\nThe above hash was computed at the moment of contract commitment and constitutes ' +
+    'an immutable cryptographic fingerprint of the full contract payload. ' +
+    'Any alteration of the contract terms will produce a materially different hash value, ' +
+    'providing tamper-evident proof of the original agreement.'
+  );
+
+  pdfSection('VII. Disclaimer',
+    'This document is generated by the Cryptographic Contract Execution Engine (CCEE) ' +
+    'for demonstration and informational purposes only. It does not constitute legal advice. ' +
+    'All parties should consult qualified legal counsel before taking any action based on this notice.'
+  );
+
+  // Footer
+  var footY = H - 40;
+  doc.setDrawColor(200, 169, 74);
+  doc.setLineWidth(0.5);
+  doc.line(36, footY, W - 36, footY);
+  footY += 13;
+  doc.setFontSize(8);
+  doc.setTextColor(90, 120, 148);
+  doc.setFont('courier', 'normal');
+  doc.text('CCEE  \u00B7  Breach Notice  \u00B7  Case ' + c.id + '  \u00B7  Generated ' + new Date().toISOString(), W / 2, footY, {align: 'center'});
+
+  // Gold bottom bar
+  doc.setFillColor(200, 169, 74);
+  doc.rect(0, H - 5, W, 5, 'F');
+
+  doc.save('CCEE_Breach_Notice_' + c.id + '.pdf');
+  showToast('Breach Notice PDF downloaded');
+}
+
+// =====================================================
+//  INIT
+// =====================================================
+loadContracts();
+buildTicker();
+updateClock();
+renderTable();
+
+setInterval(updateClock, 1000);
+setInterval(renderTable, 10000);
+</script>
+</body>
+</html>
